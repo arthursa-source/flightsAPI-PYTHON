@@ -4,7 +4,6 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from supabase import create_client, Client
 from google import genai
-from fastapi import FastAPI, HTTPException
 # Carrega as variáveis do arquivo .env
 load_dotenv(".env")
 
