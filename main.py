@@ -61,16 +61,18 @@ def atualizar_voo(voo_id: int, voo_atualizado: Voo):
 def deletar_voo(voo_id: int):
     try:
         resposta = (
-        supabase.table("Flights")
-        .delete()
-        .eq("id", voo_id)
-        .execute()
-    )
+            supabase.table("Flights")
+            .delete()
+            .eq("id", voo_id)
+            .execute()
+        )
+        # Verifica se algum dado foi realmente deletado
+        if not resposta.data:
+             raise HTTPException(status_code=404, detail="Voo não encontrado.")
+             
         return {"mensagem": "Voo deletado!", "dados": resposta.data}
     except Exception as e:
-        if not resposta.data:
-            raise HTTPException(status_code=500, detail=str(e)) 
-
+        raise HTTPException(status_code=500, detail=f"Erro interno: {str(e)}")
 #6. Rota para analisar voo
 
 # Inicializa o cliente do Gemini usando a chave do .env
