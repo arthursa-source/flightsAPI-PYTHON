@@ -4,3 +4,5 @@ supabase
 python-dotenv
 pydantic
 google-genai
+crewai
+requests
