@@ -144,7 +144,24 @@ def receber_dados(dados: Mensagem):
 @app.post("/extrair-pedido")
 def extrair_pedido(dados: Mensagem):
     try:
-        return executar_extracao(dados.texto)
+        resultado = executar_extracao(dados.texto)
+        
+        # Puxamos a chave "erro" do dicionário devolvido pelo model_dump()
+        erro_ia = resultado.get("erro")
+
+        # Se a IA detectou que a data está vaga, barramos aqui
+        if erro_ia:
+            return {
+                "sucesso": False, 
+                "mensagem": erro_ia, 
+                "dados": None
+            }
+
+        # Se passou, devolvemos os dados com sucesso true
+        return {
+            "sucesso": True, 
+            "dados": resultado
+        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao extrair pedido: {str(e)}")
 
