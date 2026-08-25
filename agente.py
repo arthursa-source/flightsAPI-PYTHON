@@ -35,7 +35,7 @@ def buscar_voos(codigo_destino: str):
         # 3. Se a lista veio vazia, entramos no Caminho B (Acionar n8n)
         print(f"Nenhum voo para {codigo_destino} no banco. Acionando n8n...")
         
-        url_webhook = f"http://163.176.171.20:5678/webhook-test/cb1a3359-5271-4dfb-970b-95ccae64b30f?destino={codigo_destino}"
+        url_webhook = f"http://163.176.171.20:5678/webhook/cb1a3359-5271-4dfb-970b-95ccae64b30f?destino={codigo_destino}"
         # Dispara o Webhook do n8n
         requests.get(url_webhook)
         
@@ -75,6 +75,6 @@ equipe= Crew(
 def executar_concierge(texto_do_usuario):
     resultado = equipe.kickoff(inputs={"mensagem_cliente": texto_do_usuario})
     
-    # Adicionando o .raw, você extrai apenas a string do texto final!
+    
     return resultado.pydantic.model_dump()
 

@@ -22,6 +22,7 @@ class Voo(BaseModel):
     destino: str
     preco: float
     analise_ia: Optional[str]= None  # <-- Adicionamos o campo para receber o texto do Gemini
+    companhia_area: Optional[str] = None
 
 # Validacao da Entrada 
 class Mensagem(BaseModel):
