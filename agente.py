@@ -14,6 +14,7 @@ SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
+# 2. Deixe APENAS a URL base aqui. O Python monta o resto!
 N8N_WEBHOOK_URL = os.getenv(
     "N8N_WEBHOOK_URL",
     "http://163.176.171.20:5678/webhook/cb1a3359-5271-4dfb-970b-95ccae64b30f",
@@ -27,12 +28,13 @@ class ResultadoVoo(BaseModel):
     mensagem_amigavel: str
     preco: float
     companhia_area: str
+    link_compra: str
 
 class PedidoMonitoramento(BaseModel):
     origem: str
     destino: str
     preco_alvo: float
-    data_ida: Optional[str] = None  # Mantido como string para evitar erros de formatação da IA
+    data_ida: Optional[str] = None  
     data_volta: Optional[str] = None
     passageiros: int = 1
     observacoes: Optional[str] = None
@@ -44,7 +46,7 @@ class PedidoMonitoramento(BaseModel):
 # ──────────────────────────────────────────────
 
 @tool("Buscar Voos no Banco")
-def buscar_voos(codigo_destino: str):
+def buscar_voos(origem: str, codigo_destino: str, data_ida: str, data_volta: str, passageiros: int =1, preco_alvo: float = 99999.0):
     """Busca voos no banco. Se não encontrar, aciona o n8n para buscar na internet."""
     try:
         resposta = supabase.table("Flights").select("*").eq("destino", codigo_destino).execute()
@@ -53,8 +55,18 @@ def buscar_voos(codigo_destino: str):
             print(f"Voos para {codigo_destino} encontrados no cache do banco!")
             return resposta.data
 
-        print(f"Nenhum voo para {codigo_destino} no banco. Acionando n8n...")
-        requests.get(N8N_WEBHOOK_URL, params={"destino": codigo_destino})
+        print(f"Nenhum voo para {codigo_destino} no banco. Acionando n8n com busca completa...")
+        
+        # O Python agora empacota TODOS os parâmetros exigidos pela SerpAPI
+        parametros = {
+            "origem": origem,
+            "destino": codigo_destino,
+            "data_ida": data_ida,
+            "data_volta": data_volta,
+            "passageiros": passageiros,
+            "preco_alvo": preco_alvo
+        }
+        requests.get(N8N_WEBHOOK_URL, params=parametros)
 
         print("Aguardando o n8n finalizar a busca externa...")
         time.sleep(20)
@@ -65,7 +77,6 @@ def buscar_voos(codigo_destino: str):
     except Exception as e:
         return f"Erro ao acessar o banco ou acionar o n8n. Detalhes: {e}"
 
-
 agente_concierge = Agent(
     role="Concierge de viagens",
     goal="Analisar o pedido do cliente, descobrir o destino e buscar opções de voos no banco de dados",
@@ -75,7 +86,12 @@ agente_concierge = Agent(
 )
 
 tarefa_atendimento = Task(
-    description="O cliente enviou a seguinte mensagem: '{mensagem_cliente}'. Descubra para onde ele quer ir, use a ferramenta para buscar os voos e monte uma resposta apresentando as opções e os preços.",
+    description= "O cliente enviou a seguinte mensagem: '{mensagem_cliente}'. "
+        "REGRA DE OURO: Para buscar um voo, você precisa OBRIGATORIAMENTE da cidade de origem, "
+        "do destino, da data de ida e da data de volta. "
+        "Se o cliente NÃO fornecer todos esses dados, NÃO use a ferramenta de busca. Em vez disso, "
+        "gere uma resposta amigável avisando quais dados faltam (ex: 'Preciso saber de onde você vai sair e as datas exatas'). "
+        "Se o cliente fornecer todos os dados, traduza as cidades para códigos IATA e use a ferramenta para buscar as opções, ao encontrar os voos, inclua o link de compra fornecido pelo banco de dados no campo 'link_compra'. Se não encontrar voos ou se faltarem dados, preencha o 'link_compra' com 'Nenhum link disponível.",
     expected_output="Um parágrafo curto dizendo a melhor opção de voo, amigável e formal.",
     agent=agente_concierge,
     output_pydantic=ResultadoVoo,
@@ -114,13 +130,15 @@ agente_extrator = Agent(
 
 tarefa_extracao = Task(
     description=(
-        "O cliente descreveu o seguinte pedido de viagem: '{mensagem_cliente}'. "
-        "Extraia origem (código IATA), destino (código IATA), preço-alvo em reais e número de passageiros. "
-        "REGRA DE DATAS ESTRITA: Você NÃO pode aceitar datas vagas (ex: 'mês que vem', 'natal', 'segunda quinzena'). "
-        "Se o usuário NÃO fornecer o dia e o mês exatos tanto para a ida quanto para a volta, você deve:\n"
-        "1. Deixar data_ida e data_volta como null.\n"
-        "2. Preencher o campo 'erro' EXATAMENTE com a frase: 'Data incompleta: Por favor, informe as datas exatas de ida e volta.'\n"
-        "Se as datas exatas forem fornecidas, deixe o campo 'erro' como null."
+        "O cliente enviou a seguinte mensagem: '{mensagem_cliente}'. "
+        "REGRA DE OURO: Para buscar um voo, você precisa OBRIGATORIAMENTE da cidade de origem, "
+        "do destino, da data de ida e da data de volta. "
+        "REGRA DE DATAS: As datas enviadas para a ferramenta de busca DEVEM estar ESTRITAMENTE no formato YYYY-MM-DD (Ano-Mês-Dia). "
+        "Se o cliente NÃO fornecer todos esses dados, NÃO use a ferramenta de busca. Em vez disso, "
+        "gere uma resposta amigável avisando quais dados faltam (ex: 'Preciso saber de onde você vai sair e as datas exatas'). "
+        "Se o cliente fornecer todos os dados, traduza as cidades para códigos IATA e use a ferramenta para buscar as opções. "
+        "Ao encontrar os voos, inclua o link de compra fornecido pelo banco de dados no campo 'link_compra'. "
+        "Se não encontrar voos ou se faltarem dados, preencha o 'link_compra' com 'Nenhum link disponível'."
     ),
     expected_output="Um objeto estruturado com origem, destino, preco_alvo, data_ida, data_volta, passageiros e erro.",
     agent=agente_extrator,

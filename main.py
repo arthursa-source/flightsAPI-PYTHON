@@ -41,6 +41,7 @@ class Voo(BaseModel):
     preco: float
     analise_ia: Optional[str] = None  # texto do Gemini
     companhia_area: Optional[str] = None
+    link_compra: Optional[str] = None
 
 
 # Validação da entrada do concierge (busca pontual por chat)
