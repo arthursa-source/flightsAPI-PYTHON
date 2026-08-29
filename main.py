@@ -32,7 +32,7 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
 # ──────────────────────────────────────────────
-# MODELOS
+# MODELOS65
 # ──────────────────────────────────────────────
 
 # Ajustamos o modelo para receber a análise da IA que virá do n8n
@@ -57,6 +57,7 @@ class Monitoramento(BaseModel):
     data_ida: Optional[str] = None
     data_volta: Optional[str] = None
     passageiros: int = 1
+    email: Optional[str] = None
     status: str = "pendente"  # pendente | encontrado | expirado
 
 
@@ -203,6 +204,7 @@ def criar_monitoramento(pedido: Monitoramento):
                     "data_ida": pedido.data_ida or "",
                     "data_volta": pedido.data_volta or "",
                     "passageiros": pedido.passageiros,
+                    "email": pedido.email or ""
                 },
                 timeout=5,
             )
