@@ -190,10 +190,7 @@ def criar_monitoramento(pedido: Monitoramento):
         # parâmetros — ver ajuste correspondente no workflow do n8n)
         import requests
 
-        n8n_webhook_url = os.getenv(
-            "N8N_WEBHOOK_URL",
-            "http://163.176.171.20:5678/webhook/cb1a3359-5271-4dfb-970b-95ccae64b30f",
-        )
+        n8n_webhook_url = os.getenv("N8N_WEBHOOK_URL")
         try:
             requests.get(
                 n8n_webhook_url,
