@@ -150,6 +150,9 @@ def extrair_pedido(dados: Mensagem):
         
         # Puxamos a chave "erro" do dicionário devolvido pelo model_dump()
         erro_ia = resultado.get("erro")
+        # O LLM às vezes escreve "null"/"None" como texto em vez de deixar vazio
+        if isinstance(erro_ia, str) and erro_ia.strip().lower() in ("", "null", "none", "nenhum"):
+            erro_ia = None
 
         # Se a IA detectou que a data está vaga, barramos aqui
         if erro_ia:
