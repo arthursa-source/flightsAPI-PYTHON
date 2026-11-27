@@ -15,10 +15,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # 2. Deixe APENAS a URL base aqui. O Python monta o resto!
-N8N_WEBHOOK_URL = os.getenv(
-    "N8N_WEBHOOK_URL",
-    "http://163.176.171.20:5678/webhook/cb1a3359-5271-4dfb-970b-95ccae64b30f",
-)
+N8N_WEBHOOK_URL = os.getenv("N8N_WEBHOOK_URL")
 
 # ──────────────────────────────────────────────
 # MODELOS DE SAÍDA DOS AGENTES
